@@ -32,7 +32,7 @@ public class SecurityConfiguration {
                 // cualquier usuario, y /api/service/** (la agenda de CU-07) le daría 403 al token de servicio.
                 //
                 // /api/service/** es la regla de los endpoints de servicio: solo el JWT técnico de turnos, con
-                // ROLE_SERVICE, aud=catalogo-service, iss=turnos-service y vida corta (DP-06, ADR 0007). Si falta algo,
+                // ROLE_SERVICE, aud=catalogo-service, iss=turnos-service y vida acotada (DP-06, ADR 0007). Si falta algo,
                 // 403; sin token o con uno inválido, 401.
                 //
                 // /api/** es la regla de los endpoints de usuario (CU-05, CU-06, CU-09). Es una lista de permitidos:

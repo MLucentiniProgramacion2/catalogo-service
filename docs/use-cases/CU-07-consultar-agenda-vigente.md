@@ -63,8 +63,9 @@ La forma concreta de la respuesta y de estos errores está en "Contrato del endp
 ## Decisiones del proyecto
 
 - **DP-06 (autenticación entre servicios):** turnos se autentica con un **JWT técnico de servicio**
-  propio, de vida corta, firmado con la clave compartida. El token lleva `aud=catalogo-service`,
-  `iss=turnos-service` y el rol `ROLE_SERVICE`, y el endpoint de agenda exige **los tres** además
+  propio, de vida acotada (hasta 24 h; turnos los emite de 5 min), firmado con la clave
+  compartida. El token lleva `aud=catalogo-service`, `iss=turnos-service` y el rol
+  `ROLE_SERVICE`, y el endpoint de agenda exige **los tres** además
   de firma y vigencia: si falta cualquiera, responde `403`. Exigir los dos claims a la vez viene de
   DPT-16 del servicio de turnos. Así un token de usuario nunca sirve para este caso aunque comparta
   la clave de firma. La verificación de `aud`, `iss` y `ROLE_SERVICE` es una regla de
@@ -130,7 +131,7 @@ cambio para la app no toca a turnos. Un test fija el JSON exacto.
 | Caso | Status | Cuerpo |
 | --- | --- | --- |
 | Sin token, firma inválida, vencido o sin `exp` (2a) | `401` | vacío (Spring Security) |
-| Token de usuario, o de servicio sin `ROLE_SERVICE`, `aud`, `iss`, `iat`, con más de 5 min de vida o con un rol de usuario (2b) | `403` | vacío (Spring Security) |
+| Token de usuario, o de servicio sin `ROLE_SERVICE`, `aud`, `iss`, `iat`, con más de 24 h de vida o con un rol de usuario (2b) | `403` | vacío (Spring Security) |
 | El `id` no es un número | `400` | `problem+json` de JHipster; el `detail` no repite el valor |
 | El profesional no está en la copia (4a) | `404` | `problem+json`, `code: PROFESSIONAL_NOT_FOUND` |
 | Base local vacía (4c) | `503` | `problem+json`, `code: CATALOG_NOT_INITIALIZED`, y `Retry-After` con el intervalo de la comprobación periódica (sin el header si está apagada); el mismo `503` que CU-05 y CU-06 |

@@ -37,8 +37,9 @@ class ServiceTokenAuthorizationManagerTest {
     }
 
     @Test
-    void cincoMinutosJustosPasa() {
-        assertThat(regla.isServiceToken(token(jwt -> jwt.issuedAt(AHORA).expiresAt(AHORA.plus(Duration.ofMinutes(5))), "ROLE_SERVICE"))).isTrue();
+    void veinticuatroHorasJustasPasa() {
+        // El límite desde el #40 (eran 5 min): un token firmado a mano para Postman o curl sirve todo un día.
+        assertThat(regla.isServiceToken(token(jwt -> jwt.issuedAt(AHORA).expiresAt(AHORA.plus(Duration.ofHours(24))), "ROLE_SERVICE"))).isTrue();
     }
 
     @Test
@@ -60,8 +61,8 @@ class ServiceTokenAuthorizationManagerTest {
             Arguments.of("con ROLE_SERVICE y ROLE_ADMIN", ajuste(jwt -> {}), new String[] { "ROLE_SERVICE", "ROLE_ADMIN" }),
             Arguments.of("sin iat", ajuste(jwt -> jwt.claims(c -> c.remove("iat"))), new String[] { "ROLE_SERVICE" }),
             Arguments.of(
-                "con más de 5 min de vida",
-                ajuste(jwt -> jwt.issuedAt(AHORA).expiresAt(AHORA.plus(Duration.ofMinutes(5)).plusSeconds(1))),
+                "con más de 24 h de vida",
+                ajuste(jwt -> jwt.issuedAt(AHORA).expiresAt(AHORA.plus(Duration.ofHours(24)).plusSeconds(1))),
                 new String[] { "ROLE_SERVICE" }
             ),
             Arguments.of(

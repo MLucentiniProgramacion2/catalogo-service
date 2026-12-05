@@ -25,8 +25,8 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
  * <li>{@code ROLE_SERVICE} y <strong>ningún rol de usuario</strong>: un token mixto no sirve en ningún lado;</li>
  * <li>{@code aud} que contenga {@value #AUDIENCE};</li>
  * <li>{@code iss} igual a {@value #ISSUER};</li>
- * <li><strong>vida corta</strong>: {@code iat} y {@code exp} presentes, {@code exp - iat} de hasta 5 min e {@code iat} no
- * más de 60 s en el futuro. Sin el último, un token con {@code iat} dentro de un año y {@code exp} 5 min después cumpliría
+ * <li><strong>vida acotada</strong>: {@code iat} y {@code exp} presentes, {@code exp - iat} de hasta 24 h e {@code iat} no
+ * más de 60 s en el futuro. Sin el último, un token con {@code iat} dentro de un año y {@code exp} 24 h después cumpliría
  * la diferencia y serviría todo ese tiempo.</li>
  * </ul>
  * Si falta cualquiera, el pedido está autenticado pero no autorizado: {@code 403}. Sin token o con uno inválido, el
@@ -40,8 +40,9 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
  * {@code turnos-service}, que no lo es (medido en el #35).
  * <p>
  * Los valores son constantes y no propiedades: son las identidades del contrato entre los dos servicios propios, no
- * datos del despliegue; cambiarlos exige cambiar los dos servicios y el ADR. Los 5 min son el máximo de DPT-16: en turnos
- * el valor es configurable, pero no puede superarlo.
+ * datos del despliegue; cambiarlos exige cambiar los dos servicios y el ADR. El máximo era de 5 min hasta el #40; pasó a
+ * 24 h para poder probar a mano sin firmar un token cada 5 min (acordado con el profesor). Turnos sigue emitiendo tokens
+ * de 5 min (DPT-16), que entran en el límite.
  * <p>
  * El reloj es propio ({@code Clock.systemUTC()}), no el bean de la sincronización: algunos tests lo reemplazan por uno
  * fijo, y la vigencia de un token se compara con la hora real.
@@ -54,8 +55,8 @@ public final class ServiceTokenAuthorizationManager implements AuthorizationMana
     /** El {@code iss} que tiene que traer el token: el único servicio que llama a este. */
     public static final String ISSUER = "turnos-service";
 
-    /** La vida máxima del token, {@code exp - iat} (DPT-16 de turnos). */
-    public static final Duration MAX_LIFETIME = Duration.ofMinutes(5);
+    /** La vida máxima del token, {@code exp - iat} (ADR 0007, cambio del #40: eran 5 min). */
+    public static final Duration MAX_LIFETIME = Duration.ofHours(24);
 
     /** Cuánto puede estar {@code iat} en el futuro: la misma tolerancia que usa el decoder para {@code exp}. */
     static final Duration CLOCK_SKEW = Duration.ofSeconds(60);
@@ -90,7 +91,7 @@ public final class ServiceTokenAuthorizationManager implements AuthorizationMana
             return false;
         }
         Jwt jwt = jwtAuthentication.getToken();
-        return hasAudience(jwt) && ISSUER.equals(jwt.getClaimAsString(JwtClaimNames.ISS)) && isShortLived(jwt);
+        return hasAudience(jwt) && ISSUER.equals(jwt.getClaimAsString(JwtClaimNames.ISS)) && hasBoundedLifetime(jwt);
     }
 
     private static boolean hasAudience(Jwt jwt) {
@@ -98,7 +99,7 @@ public final class ServiceTokenAuthorizationManager implements AuthorizationMana
         return audience != null && audience.contains(AUDIENCE);
     }
 
-    private boolean isShortLived(Jwt jwt) {
+    private boolean hasBoundedLifetime(Jwt jwt) {
         Instant issuedAt = jwt.getIssuedAt();
         Instant expiresAt = jwt.getExpiresAt();
         // Que exp sea posterior a iat ya lo garantiza Jwt al construirse.
