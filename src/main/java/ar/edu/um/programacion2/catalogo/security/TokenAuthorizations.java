@@ -33,7 +33,7 @@ public final class TokenAuthorizations {
         return both(hasAnyAuthority(authorities), not(hasAuthority(AuthoritiesConstants.SERVICE)));
     }
 
-    /** El token técnico de servicio de turnos, con {@code aud}, {@code iss} y vida corta. */
+    /** El token técnico de servicio de turnos, con {@code aud}, {@code iss} y vida acotada. */
     public static AuthorizationManager<RequestAuthorizationContext> serviceToken() {
         return new ServiceTokenAuthorizationManager();
     }

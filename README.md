@@ -116,8 +116,8 @@ curl http://localhost:8081/management/health
 | `GET /api/service/professionals/{id}/agenda` | Técnico de servicio de turnos ([ADR 0007](docs/adr/0007-autorizacion-token-de-servicio.md)) | [CU-07](docs/use-cases/CU-07-consultar-agenda-vigente.md) |
 
 Los tokens de usuario los emite turnos-service. El de servicio también, con `ROLE_SERVICE`,
-`aud=catalogo-service`, `iss=turnos-service` y 5 minutos de vida como máximo; los endpoints de usuario lo
-rechazan.
+`aud=catalogo-service`, `iss=turnos-service` y 24 horas de vida como máximo (turnos los emite de 5 minutos;
+el límite de 24 horas es para poder probar a mano); los endpoints de usuario lo rechazan.
 
 ## Tests
 

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ar.edu.um.programacion2.catalogo.IntegrationTest;
 import ar.edu.um.programacion2.catalogo.sync.SyncTestDatabase;
 import jakarta.persistence.EntityManager;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.Consumer;
@@ -79,6 +80,19 @@ class ServiceTokenAuthorizationIT {
         pedir(get(RUTA_DE_LA_AGENDA), createServiceToken(jwtKey)).andExpect(status().isServiceUnavailable());
     }
 
+    @Test
+    void unTokenDeServicioDe24HorasPasa() throws Exception {
+        // El límite de vida desde el #40: el token que se firma a mano para probar con Postman o curl. Pasa también el
+        // decoder, que solo mira que exp no haya pasado.
+        String token = token(servicio(claims -> {
+            Instant ahora = Instant.now();
+            claims.issuedAt(ahora).expiresAt(ahora.plus(Duration.ofHours(24)));
+        }));
+
+        pedir(get(RUTA_DE_SERVICIO), token).andExpect(status().isNoContent());
+        pedir(get(RUTA_DE_LA_AGENDA), token).andExpect(status().isServiceUnavailable());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { RUTA_DE_SERVICIO, RUTA_DE_LA_AGENDA })
     void sinTokenResponde401(String ruta) throws Exception {
@@ -115,7 +129,14 @@ class ServiceTokenAuthorizationIT {
             Arguments.of("de servicio sin ROLE_SERVICE", servicio(claims -> claims.claims(c -> c.remove(AUTHORITIES_CLAIM)))),
             Arguments.of("de servicio con ROLE_SERVICE y ROLE_USER", servicio(claims -> claims.claim(AUTHORITIES_CLAIM, "ROLE_SERVICE ROLE_USER"))),
             Arguments.of("de servicio sin iat", servicio(claims -> claims.claims(c -> c.remove("iat")))),
-            Arguments.of("de servicio con 10 min de vida", servicio(claims -> claims.expiresAt(Instant.now().plusSeconds(600))))
+            Arguments.of(
+                "de servicio con 24 h y 1 s de vida",
+                servicio(claims -> {
+                    // iat y exp desde el mismo instante: el exp - iat tiene que ser exacto.
+                    Instant ahora = Instant.now();
+                    claims.issuedAt(ahora).expiresAt(ahora.plus(Duration.ofHours(24)).plusSeconds(1));
+                })
+            )
         );
     }
 
