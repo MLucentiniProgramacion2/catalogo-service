@@ -11,7 +11,8 @@ import tech.jhipster.web.rest.errors.ProblemDetailWithCause;
 
 /**
  * Traduce las excepciones de aplicación del catálogo a errores HTTP. Los controllers de CU-05, CU-06 y CU-07 las atrapan
- * y lanzan lo que devuelve acá, como el controller del repo del profesor con {@code ResponseStatusException}.
+ * y lanzan lo que devuelve acá, como el controller del repo de referencia de la arquitectura hexagonal con
+ * {@code ResponseStatusException}.
  * <p>
  * Se usa {@link ErrorResponseException}, la clase padre de {@code ResponseStatusException}, porque permite elegir el
  * cuerpo: un {@link ProblemDetailWithCause} con el {@code code}. El {@code ExceptionTranslator} de JHipster reconoce ese

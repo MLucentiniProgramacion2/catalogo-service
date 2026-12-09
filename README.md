@@ -13,6 +13,14 @@ de turnos (ver [ADR 0003](docs/adr/0003-validacion-jwt.md)).
 La base (seguridad, JWT, configuración y Liquibase) se generó con JHipster 9.4 como microservicio.
 Las funcionalidades de negocio se escriben a mano con arquitectura hexagonal.
 
+- Sincronización completa e incremental, idempotencia y recuperación: [`docs/sincronizacion.md`](docs/sincronizacion.md).
+- Tablas y propiedad de los datos: [`docs/modelo-de-datos.md`](docs/modelo-de-datos.md).
+
+La documentación del sistema completo (catálogo, turnos y la app) está en el repositorio DOCUMENTACION:
+[arquitectura](https://github.com/MLucentiniProgramacion2/DOCUMENTACION/blob/main/ARQUITECTURA.md), [seguridad](https://github.com/MLucentiniProgramacion2/DOCUMENTACION/blob/main/SEGURIDAD.md),
+[cómo levantar todo](https://github.com/MLucentiniProgramacion2/DOCUMENTACION/blob/main/EJECUCION.md), [evidencias del §11](https://github.com/MLucentiniProgramacion2/DOCUMENTACION/blob/main/EVIDENCIAS.md) y
+[contratos entre servicios](https://github.com/MLucentiniProgramacion2/DOCUMENTACION/blob/main/CONTRATOS_ENTRE_SERVICIOS.md).
+
 ## Requisitos
 
 - Docker con Docker Compose (probado con Engine 29.8 y Compose v5.5; el Compose usa `env_file` con
@@ -57,8 +65,9 @@ Completar el `.env` (ignorado por Git):
   - `SYNC_LOCK_WAIT_TIMEOUT` (`12m`), `SYNC_RETRY_DELAYS` (`1s,2s,4s`) y
     `SYNC_INCREMENTAL_TIME_BUDGET` (`60s`): si se cambian, hay que recalcular el peor caso.
 - Solo para Docker Compose (opcionales):
-  - `CATALOGO_APP_BIND` (`127.0.0.1`): interfaz del host donde se publica el `8081`. Para un teléfono
-    físico, la IP de la red local; nunca `0.0.0.0`.
+  - `CATALOGO_APP_BIND` (`127.0.0.1`): interfaz del host donde se publica el `8081`. Con `127.0.0.1`
+    llega la app: el emulador por `10.0.2.2` y un teléfono físico por USB, con `adb reverse` y `localhost`.
+    Nunca `0.0.0.0`: abriría el puerto también en ZeroTier y choca con la publicación en `DOCKER_GATEWAY_IP`.
   - `DOCKER_GATEWAY_IP` (`172.17.0.1`): el `8081` se publica también en la IP del gateway de Docker,
     para que el contenedor de turnos llegue por `host.docker.internal` (a un puerto publicado solo en
     `127.0.0.1` un contenedor no llega).
@@ -119,6 +128,18 @@ Los tokens de usuario los emite turnos-service. El de servicio también, con `RO
 `aud=catalogo-service`, `iss=turnos-service` y 24 horas de vida como máximo (turnos los emite de 5 minutos;
 el límite de 24 horas es para poder probar a mano); los endpoints de usuario lo rechazan.
 
+## Seguridad
+
+Los endpoints de `/api/**` piden un JWT emitido por turnos: el del usuario, o el token de servicio en `/api/service/**`.
+Autenticación, autorización, decisiones y limitaciones: [`SEGURIDAD.md`](https://github.com/MLucentiniProgramacion2/DOCUMENTACION/blob/main/SEGURIDAD.md).
+
+## Modelo de datos
+
+La copia local del catálogo de la cátedra (`professional_category`, `professional` y `weekly_schedule`, con las
+bajas lógicas) y dos tablas de la sincronización: `sync_status` (la versión aplicada y el último error, en una sola
+fila) y `processed_event` (los avisos de Kafka ya procesados). No hay tablas de usuarios. Cada columna, las
+restricciones y qué datos son de la cátedra, del catálogo y de turnos: [`docs/modelo-de-datos.md`](docs/modelo-de-datos.md).
+
 ## Tests
 
 ```bash
@@ -134,7 +155,8 @@ Los de integración usan también un Kafka y un Redis (con la misma ACL que la c
 cátedra) de Testcontainers. Las pruebas de la sincronización de punta a punta están en `SyncEndToEndIT`
 (ver [docs/sincronizacion.md](docs/sincronizacion.md#12-las-pruebas)).
 
-GitHub Actions corre `./mvnw clean verify` con Java 25 en cada PR hacia `develop` y `main`.
+GitHub Actions corre `./mvnw clean verify` con Java 25 en cada PR hacia `develop` y `main` y en cada push a
+`develop` (workflow [`ci.yml`](.github/workflows/ci.yml)).
 
 ### Comprobación manual contra la cátedra real
 
