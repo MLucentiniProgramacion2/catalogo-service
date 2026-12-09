@@ -9,6 +9,7 @@ import static ar.edu.um.programacion2.catalogo.security.jwt.JwtAuthenticationTes
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ar.edu.um.programacion2.catalogo.IntegrationTest;
@@ -32,6 +33,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,6 +48,9 @@ import org.springframework.web.bind.annotation.RestController;
  * existe solo en este contexto: es una clase anidada en un test, así que el escaneo de componentes no la ve
  * ({@code TestTypeExcludeFilter}), y la trae el {@code @Import}. Una clase de primer nivel con {@code @RestController}
  * en el paquete base, en cambio, entraría en todos los contextos.
+ * <p>
+ * Los {@code 401} y {@code 403} de la cadena de seguridad van <strong>sin cuerpo</strong>: quien llama (la app o
+ * turnos) decide por el status y no recibe ningún detalle del rechazo.
  */
 @AutoConfigureMockMvc
 @IntegrationTest
@@ -56,6 +61,11 @@ class ServiceTokenAuthorizationIT {
 
     /** La agenda de CU-07, con la base vacía: si pasa la seguridad, responde 503. */
     static final String RUTA_DE_LA_AGENDA = "/api/service/professionals/15/agenda";
+
+    /** Los rechazos de la cadena de seguridad: el status, sin cuerpo. */
+    private static final ResultMatcher UN_401_SIN_CUERPO = sinCuerpo(status().isUnauthorized());
+
+    private static final ResultMatcher UN_403_SIN_CUERPO = sinCuerpo(status().isForbidden());
 
     @Autowired
     private MockMvc mvc;
@@ -96,26 +106,26 @@ class ServiceTokenAuthorizationIT {
     @ParameterizedTest
     @ValueSource(strings = { RUTA_DE_SERVICIO, RUTA_DE_LA_AGENDA })
     void sinTokenResponde401(String ruta) throws Exception {
-        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        mvc.perform(get(ruta)).andExpect(UN_401_SIN_CUERPO);
     }
 
     @ParameterizedTest
     @ValueSource(strings = { RUTA_DE_SERVICIO, RUTA_DE_LA_AGENDA })
     void conUnTokenVencidoResponde401(String ruta) throws Exception {
-        pedir(get(ruta), createExpiredToken(jwtKey)).andExpect(status().isUnauthorized());
+        pedir(get(ruta), createExpiredToken(jwtKey)).andExpect(UN_401_SIN_CUERPO);
     }
 
     @ParameterizedTest
     @ValueSource(strings = { RUTA_DE_SERVICIO, RUTA_DE_LA_AGENDA })
     void conLaFirmaInvalidaResponde401(String ruta) throws Exception {
-        pedir(get(ruta), createTokenWithDifferentSignature()).andExpect(status().isUnauthorized());
+        pedir(get(ruta), createTokenWithDifferentSignature()).andExpect(UN_401_SIN_CUERPO);
     }
 
     @ParameterizedTest
     @ValueSource(strings = { RUTA_DE_SERVICIO, RUTA_DE_LA_AGENDA })
     void unTokenDeServicioSinExpResponde401(String ruta) throws Exception {
         // Sin exp no hay vigencia que validar: lo rechaza el decoder, como a uno vencido, antes de la regla.
-        pedir(get(ruta), createServiceToken(jwtKey, claims -> claims.claims(c -> c.remove("exp")))).andExpect(status().isUnauthorized());
+        pedir(get(ruta), createServiceToken(jwtKey, claims -> claims.claims(c -> c.remove("exp")))).andExpect(UN_401_SIN_CUERPO);
     }
 
     static Stream<Arguments> tokensConFirmaValidaQueNoSonDeServicio() {
@@ -143,19 +153,19 @@ class ServiceTokenAuthorizationIT {
     @ParameterizedTest(name = "{0}")
     @MethodSource("tokensConFirmaValidaQueNoSonDeServicio")
     void unTokenConFirmaValidaQueNoEsElDeServicioResponde403(String caso, Consumer<JwtClaimsSet.Builder> ajustes) throws Exception {
-        pedir(get(RUTA_DE_SERVICIO), token(ajustes)).andExpect(status().isForbidden());
-        pedir(get(RUTA_DE_LA_AGENDA), token(ajustes)).andExpect(status().isForbidden());
+        pedir(get(RUTA_DE_SERVICIO), token(ajustes)).andExpect(UN_403_SIN_CUERPO);
+        pedir(get(RUTA_DE_LA_AGENDA), token(ajustes)).andExpect(UN_403_SIN_CUERPO);
     }
 
     @ParameterizedTest
     @ValueSource(strings = { "/api/categories", "/api/professionals", "/api/sync/status" })
     void elTokenDeServicioRecibe403EnLosEndpointsDeUsuario(String ruta) throws Exception {
-        pedir(get(ruta), createServiceToken(jwtKey)).andExpect(status().isForbidden());
+        pedir(get(ruta), createServiceToken(jwtKey)).andExpect(UN_403_SIN_CUERPO);
     }
 
     @Test
     void elTokenDeServicioRecibe403EnLaSincronizacionManual() throws Exception {
-        pedir(post("/api/admin/sync"), createServiceToken(jwtKey)).andExpect(status().isForbidden());
+        pedir(post("/api/admin/sync"), createServiceToken(jwtKey)).andExpect(UN_403_SIN_CUERPO);
     }
 
     @ParameterizedTest
@@ -164,8 +174,15 @@ class ServiceTokenAuthorizationIT {
         // ROLE_SERVICE marca el token como de servicio aunque traiga también un rol de usuario (DP-06).
         String token = createSignedToken(jwtKey, "ana.perez", claims -> claims.claim(AUTHORITIES_CLAIM, roles));
 
-        pedir(get("/api/categories"), token).andExpect(status().isForbidden());
-        pedir(post("/api/admin/sync"), token).andExpect(status().isForbidden());
+        pedir(get("/api/categories"), token).andExpect(UN_403_SIN_CUERPO);
+        pedir(post("/api/admin/sync"), token).andExpect(UN_403_SIN_CUERPO);
+    }
+
+    private static ResultMatcher sinCuerpo(ResultMatcher status) {
+        return resultado -> {
+            status.match(resultado);
+            content().string("").match(resultado);
+        };
     }
 
     private org.springframework.test.web.servlet.ResultActions pedir(MockHttpServletRequestBuilder pedido, String token) throws Exception {
