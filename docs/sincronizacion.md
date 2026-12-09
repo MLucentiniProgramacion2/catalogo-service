@@ -178,7 +178,8 @@ la exclusión en memoria.
 **`processed_event`**: los avisos procesados, con `event_id` como clave primaria, el `new_version` del
 aviso y `processed_at`. No se purga (ver limitaciones).
 
-El modelo de datos completo del servicio va en la documentación de contratos y modelo de datos.
+El modelo de datos completo del servicio, con las tablas de la copia y la propiedad de cada dato, está en
+[`modelo-de-datos.md`](modelo-de-datos.md).
 
 ## 10. Cómo verlo
 
