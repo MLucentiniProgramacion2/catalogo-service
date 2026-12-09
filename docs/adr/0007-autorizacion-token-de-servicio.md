@@ -109,7 +109,7 @@ Issue [#40](https://github.com/MLucentiniProgramacion2/catalogo-service/issues/4
 token de servicio (`exp - iat`) pasa de **5 minutos a 24 horas** (`MAX_LIFETIME = Duration.ofHours(24)`).
 
 - **Por qué:** para probar el endpoint de servicio a mano (Postman, curl) sin firmar un token nuevo cada
-  5 minutos. Se acordó con el profesor.
+  5 minutos.
 - **Qué no cambia:** siguen exigidos `ROLE_SERVICE` sin roles de usuario, `aud` con `catalogo-service`,
   `iss = turnos-service`, `iat` y `exp` presentes, `iat` a lo sumo 60 s en el futuro y `exp` obligatorio
   en el decoder (sin `exp`, `401`). Sigue siendo una constante, no una propiedad. Turnos no cambia: emite

@@ -24,7 +24,7 @@ Decisiones ya tomadas que se apoyan en esta:
 - **DP-06:** turnos llama al catálogo con un JWT técnico de servicio (`aud=catalogo-service`,
   `iss=turnos-service`, `ROLE_SERVICE`).
 
-El profesor aprobó usar JHipster solo para la base (seguridad, JWT y configuración). Hay que
+JHipster se usa solo para la base (seguridad, JWT y configuración). Hay que
 elegir cómo genera JHipster este servicio y cómo valida los tokens que emite turnos.
 
 ## Decisión

@@ -105,7 +105,7 @@ conexión es una sola, solo crece al arrancar y en cada reconexión. Lo fija
 después de cortar la conexión y 20 lecturas más, 4.
 
 Es inofensivo (la ACL de la cátedra lo niega a propósito y cualquier cliente moderno lo manda), pero conviene saberlo
-si el profesor mira ese log.
+al leer ese log.
 
 ### Solo lectura
 

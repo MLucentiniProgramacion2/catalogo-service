@@ -41,8 +41,8 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
  * <p>
  * Los valores son constantes y no propiedades: son las identidades del contrato entre los dos servicios propios, no
  * datos del despliegue; cambiarlos exige cambiar los dos servicios y el ADR. El máximo era de 5 min hasta el #40; pasó a
- * 24 h para poder probar a mano sin firmar un token cada 5 min (acordado con el profesor). Turnos sigue emitiendo tokens
- * de 5 min (DPT-16), que entran en el límite.
+ * 24 h para poder probar a mano sin firmar un token cada 5 min. Turnos sigue emitiendo tokens de 5 min (DPT-16), que
+ * entran en el límite.
  * <p>
  * El reloj es propio ({@code Clock.systemUTC()}), no el bean de la sincronización: algunos tests lo reemplazan por uno
  * fijo, y la vigencia de un token se compara con la hora real.

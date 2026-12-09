@@ -14,8 +14,8 @@ Requisitos del enunciado (`PROJECT_STATEMENT-v1.md`):
 
 - **§3:** cada servicio es propietario exclusivo de sus datos y **administra sus propias
   migraciones**, independientes de las del otro servicio. No se integra por base compartida.
-- **§3.1:** el uso de JHipster es opcional y recomendado. **Todavía está pendiente de
-  confirmación del profesor** si este proyecto lo va a usar.
+- **§3.1:** el uso de JHipster es opcional y recomendado. Al escribir este ADR no estaba decidido
+  si se usaría (se decidió el 10/10, ADR 0003).
 - **§12:** el modelo de datos de cada servicio tiene que estar documentado y coincidir con la
   solución entregada.
 
@@ -56,7 +56,7 @@ pierde el *rollback* automático y la independencia del motor que da el XML.
 
 | Alternativa | Motivo para descartarla |
 | --- | --- |
-| **Flyway** | Más simple: migraciones en SQL plano numerado (`V1__...sql`). Pero no es lo que genera JHipster: si el profesor confirma JHipster, habría que migrar de herramienta o convivir con dos. Además, el *rollback* no está en la edición gratuita. |
+| **Flyway** | Más simple: migraciones en SQL plano numerado (`V1__...sql`). Pero no es lo que genera JHipster: si se usa JHipster, habría que migrar de herramienta o convivir con dos. Además, el *rollback* no está en la edición gratuita. |
 | **`ddl-auto=update` de Hibernate** | No deja historial, no es reproducible y puede alterar o perder datos. Solo se admite en tests. |
 | **Scripts SQL manuales** | Sin registro de qué se aplicó en cada base; propenso a errores y difícil de reproducir. |
 
