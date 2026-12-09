@@ -55,9 +55,9 @@ services:
       # Heap máximo; sin esto la JVM toma el 25 % de la RAM del host.
       JAVA_TOOL_OPTIONS: -Xmx512m
     ports:
-      # 127.0.0.1 por defecto (el emulador de Android entra por 10.0.2.2). Para un teléfono físico, la IP de la
-      # red local en CATALOGO_APP_BIND. Nunca 0.0.0.0: también abriría el puerto en la red de ZeroTier, y choca
-      # con la publicación de abajo.
+      # 127.0.0.1 por defecto, y con eso llega la app: el emulador de Android entra por 10.0.2.2 y un
+      # teléfono físico por USB, con adb reverse y localhost. Nunca 0.0.0.0: también abriría el puerto en
+      # la red de ZeroTier, y choca con la publicación de abajo.
       - "${CATALOGO_APP_BIND:-127.0.0.1}:8081:8081"
       # Para el contenedor de turnos (http://host.docker.internal:8081): un contenedor no llega a un puerto
       # publicado solo en 127.0.0.1. La IP del gateway de Docker (docker0) la ven el host y sus contenedores,
