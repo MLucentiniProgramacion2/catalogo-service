@@ -86,7 +86,6 @@ flowchart LR
     timer --- CU03
     arranque --- CU01
 
-    CU01 -. include .-> CU02
     CU01 -. include .-> CU03
     CU03 -. include .-> CU04
     CU03 -. include .-> CU02
@@ -105,7 +104,7 @@ flowchart LR
 | DP-01 | "Disponibilidad" en la búsqueda significa que el profesional atiende en un día o franja según sus horarios semanales habilitados; no considera ocupaciones. Si no se indica el filtro "habilitado", se devuelven solo los habilitados; con `habilitado=false`, los deshabilitados. | CU-05 |
 | DP-02 | La app KMP consulta al catálogo directamente con el JWT de usuario emitido por turnos. | CU-05, CU-06, CU-09 |
 | DP-03 | Durante una reconstrucción se sirve la última copia confirmada y se informa la versión local; con la base vacía, `503` con `Retry-After` igual al intervalo de la comprobación periódica (sin el header si está apagada). | CU-01, CU-02, CU-05, CU-06, CU-07 |
-| DP-04 | Comprobación periódica de versión contra Redis como disparador adicional de CU-03 (`PERIODIC`), con la misma lógica e idempotencia: `sync.periodic.interval` (`SYNC_PERIODIC_INTERVAL`, 5 min por defecto, mínimo 1 min), con demora fija desde que termina la pasada anterior; se apaga con `SYNC_PERIODIC_ENABLED=false`. El arranque con versión local también corre CU-03 (`STARTUP`). Implementada en el #35. | CU-01, CU-03 |
+| DP-04 | Comprobación periódica de versión contra Redis como disparador adicional de CU-03 (`PERIODIC`), con la misma lógica e idempotencia: `sync.periodic.interval` (`SYNC_PERIODIC_INTERVAL`, 5 min por defecto, mínimo 1 min), con demora fija desde que termina la pasada anterior; se apaga con `SYNC_PERIODIC_ENABLED=false`. El arranque también corre siempre CU-03 (`STARTUP`), con o sin versión local (sin versión, CU-03 va directo a CU-02). Implementada en el #35. | CU-01, CU-03 |
 | DP-05 | Estado de sincronización: `ROLE_USER` o `ROLE_ADMIN`. Sincronización manual: solo `ROLE_ADMIN`. | CU-08, CU-09 |
 | DP-06 | Turnos usa un JWT técnico de servicio con `aud=catalogo-service`, `iss=turnos-service` y `ROLE_SERVICE` (DPT-16 de turnos); el endpoint de agenda exige los tres como regla de autorización, no de la validación general del token, y si falta uno responde `403`; también exige vida acotada (`iat` y `exp`, `exp - iat` de hasta 24 h; eran 5 min hasta el #40, para poder probar a mano), y si la supera responde `403`; turnos emite tokens de 5 min (su propio máximo, DPT-16), que entran en el límite; `X-User-Login` solo para trazabilidad; los endpoints de usuario rechazan el token técnico, que se reconoce por `ROLE_SERVICE` aunque traiga otro rol. Todo token sin `exp` da `401`. Ver el [ADR 0007](../adr/0007-autorizacion-token-de-servicio.md). | CU-05 a CU-09 |
 | DP-07 | `eventId` procesados en una tabla de PostgreSQL (`processed_event`: `eventId`, `newVersion` del evento y fecha de procesamiento), en la misma transacción que los cambios; la comparación de versiones es una segunda barrera. El registro es "insertar si no existe": un `eventId` repetido no deshace la transacción. | CU-03, CU-04 |

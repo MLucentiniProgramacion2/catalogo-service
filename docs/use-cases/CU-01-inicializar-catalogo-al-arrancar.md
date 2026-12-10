@@ -9,8 +9,8 @@ verifica que su versión no haya quedado atrás de la publicada por la cátedra.
 ## Actores
 
 - **Principal:** Arranque del servicio.
-- **Secundarios:** API REST de la cátedra (a través de CU-02), Redis de la cátedra (a través de
-  CU-03).
+- **Secundarios:** API REST de la cátedra y Redis de la cátedra, a través de CU-03 (que, según
+  el caso, corre CU-02 o CU-04).
 
 ## Disparador
 
@@ -25,20 +25,21 @@ El servicio de catálogo termina de iniciar (primer arranque o reinicio).
 ## Flujo principal
 
 1. El servicio arranca y lee la versión de catálogo guardada localmente.
-2. Si **no hay versión local** (base vacía), ejecuta **CU-02 Ejecutar la sincronización
-   completa** y continúa en el paso 4.
-3. Si **hay versión local**, ejecuta **CU-03 Incorporar cambios del catálogo** con el disparador
-   "arranque", que compara la versión local con la de Redis y aplica lo que falte.
+2. Ejecuta **CU-03 Incorporar cambios del catálogo** con el disparador "arranque". Si **no hay
+   versión local** (base vacía), CU-03 va directo a **CU-02 Ejecutar la sincronización
+   completa**, sin leer Redis, y continúa en el paso 4.
+3. Si **hay versión local**, CU-03 la compara con la de Redis y aplica lo que falte, por
+   incremental o por snapshot.
 4. Registra el resultado en el estado de sincronización (consultable por CU-09).
 5. El servicio queda atendiendo búsquedas, consultas de agenda y notificaciones de Kafka.
 
 ## Flujos alternativos
 
-- **2a. El snapshot falla** (cátedra no disponible, timeout, credencial inválida): CU-02 termina
-  sin cambios y deja el error registrado. El servicio **igual queda levantado**: mientras la base
-  esté vacía, las consultas de CU-05, CU-06 y CU-07 responden `503` (DP-03). La comprobación
-  periódica de versión (disparador de CU-03, DP-04) vuelve a intentarlo, porque "sin versión
-  local" siempre deriva en snapshot.
+- **2a. El snapshot falla** (cátedra no disponible, timeout, credencial inválida): CU-02, que
+  corre dentro de CU-03, termina sin cambios y deja el error registrado. El servicio **igual
+  queda levantado**: mientras la base esté vacía, las consultas de CU-05, CU-06 y CU-07
+  responden `503` (DP-03). La comprobación periódica de versión (disparador de CU-03, DP-04)
+  vuelve a intentarlo, porque "sin versión local" siempre deriva en snapshot.
 - **3a. Redis no disponible:** CU-03 agota sus reintentos (DP-08), registra el error y el servicio
   sigue atendiendo con la copia local existente. La comprobación periódica reintentará más tarde.
 - **3b. Llega un `CatalogUpdated` mientras corre el arranque:** la exclusión mutua (DP-09) hace
@@ -59,7 +60,7 @@ El servicio de catálogo termina de iniciar (primer arranque o reinicio).
 
 - **DP-03:** con la base vacía, las consultas responden `503`; con datos, se sirve la última
   copia confirmada. Ver CU-05.
-- **DP-04:** el arranque con versión local existente no tiene un flujo propio: es uno de los
+- **DP-04:** el arranque no tiene un flujo propio: con o sin versión local, es siempre uno de los
   disparadores de CU-03, que reutiliza la misma lógica e idempotencia.
 - **DP-09:** una sola incorporación de cambios a la vez. Ver CU-03.
 

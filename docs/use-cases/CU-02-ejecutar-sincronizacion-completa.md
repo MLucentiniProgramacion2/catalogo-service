@@ -8,8 +8,8 @@ todo en una única transacción.
 
 ## Actores
 
-- **Principal:** ninguno directo. Es un caso **incluido** por CU-01 (base vacía), CU-03
-  (discontinuidad o versión fuera de la ventana) y CU-08 (snapshot forzado).
+- **Principal:** ninguno directo. Es un caso **incluido** por CU-03 (sin versión local, también
+  en el arranque; discontinuidad o versión fuera de la ventana) y CU-08 (snapshot forzado).
 - **Secundario:** API REST de la cátedra.
 
 ## Disparador

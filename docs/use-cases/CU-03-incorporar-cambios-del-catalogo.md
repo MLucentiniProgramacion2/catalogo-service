@@ -20,7 +20,7 @@ mismo cambio y sin depender de que lleguen todas las notificaciones.
 Cualquiera de estos cuatro, que comparten el mismo flujo:
 
 1. Llega un `CatalogUpdated` al topic `catedra.catalog.{groupId}`.
-2. El servicio arranca con una versión local ya guardada (CU-01).
+2. El servicio arranca, con o sin una versión local guardada (CU-01).
 3. Vence la comprobación periódica de versión, cada N minutos configurables por variable de
    entorno (DP-04).
 4. Un administrador pide una sincronización manual en modo normal (CU-08).
